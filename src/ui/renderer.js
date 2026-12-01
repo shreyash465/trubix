@@ -874,40 +874,46 @@ export class TrubixRenderer {
     renderHomeHeroCanvas(ctx, w, h, timeSec, skin = 'crystal') {
         ctx.clearRect(0, 0, w, h);
         const cx = w / 2;
-        const cy = h * 0.48;
-        const s = Math.min(w, h) * 0.16;
+        const cy = h * 0.46;
+        const s = Math.min(w * 0.145, h * 0.24);
 
-        // Ambient glow underneath hero crystals
-        const grad = ctx.createRadialGradient(cx, h * 0.85, 0, cx, h * 0.85, w * 0.45);
-        grad.addColorStop(0, 'rgba(224, 64, 251, 0.35)');
-        grad.addColorStop(0.5, 'rgba(0, 229, 255, 0.15)');
-        grad.addColorStop(1, 'transparent');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, w, h);
+        // Luminous magenta + cyan core floor energy reflection (concept image centerpiece)
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const horizonY = h * 0.86;
+        const core = ctx.createRadialGradient(cx, horizonY - 8, 2, cx, horizonY, w * 0.46);
+        core.addColorStop(0, 'rgba(255, 220, 255, 0.72)');
+        core.addColorStop(0.22, 'rgba(224, 64, 251, 0.42)');
+        core.addColorStop(0.55, 'rgba(0, 229, 255, 0.20)');
+        core.addColorStop(1, 'transparent');
+        ctx.fillStyle = core;
+        ctx.fillRect(0, h * 0.2, w, h * 0.8);
+        ctx.restore();
 
-        // Floor reflective translucent crystal blocks
-        const floorY = h * 0.72;
+        // Translucent dark-navy crystal cubes resting on reflective glass floor
+        const floorY = h * 0.74;
         for (let i = -2; i <= 2; i++) {
-            const alpha = 0.28 - Math.abs(i) * 0.06;
-            drawCrystalBlock(ctx, cx + i * s * 1.15 - s * 0.4, floorY, s * 0.8, i % 2 === 0 ? 'I' : 'J', {
-                alpha, glow: false, skin, time: timeSec
+            const alpha = 0.42 - Math.abs(i) * 0.08;
+            drawCrystalBlock(ctx, cx + i * s * 1.18 - s * 0.45, floorY, s * 0.9, i % 2 === 0 ? 'J' : 'T', {
+                alpha, glow: true, skin, time: timeSec
             });
         }
 
-        // Left floating Cyan I-piece
+        // Left large floating Cyan I-piece (4 blocks glowing)
         ctx.save();
-        ctx.translate(cx - w * 0.28, cy + Math.sin(timeSec * 1.7) * 5);
-        ctx.rotate(-0.22);
+        ctx.translate(cx - w * 0.29, cy - 2 + Math.sin(timeSec * 1.7) * 6);
+        ctx.rotate(-0.24);
+        const is = s * 0.92;
         for (let i = 0; i < 4; i++) {
-            drawCrystalBlock(ctx, -s * 0.4, (i - 1.5) * s * 0.78, s * 0.78, 'I', { glow: true, skin, time: timeSec });
+            drawCrystalBlock(ctx, -is * 0.5, (i - 1.5) * is, is, 'I', { glow: true, skin, time: timeSec });
         }
         ctx.restore();
 
-        // Center large Magenta T-piece
+        // Center massive floating Magenta T-piece
         ctx.save();
-        ctx.translate(cx, cy - 4 + Math.sin(timeSec * 1.3 + 1) * 6);
-        ctx.rotate(0.06 * Math.sin(timeSec * 0.8));
-        const cs = s * 1.08;
+        ctx.translate(cx, cy - s * 0.15 + Math.sin(timeSec * 1.3 + 1) * 7);
+        ctx.rotate(0.05 * Math.sin(timeSec * 0.8));
+        const cs = s * 1.26;
         [[-1.5, -0.8], [-0.5, -0.8], [0.5, -0.8], [-0.5, 0.2]].forEach(([bx, by]) => {
             drawCrystalBlock(ctx, bx * cs, by * cs, cs, 'T', { glow: true, skin, time: timeSec });
         });
@@ -915,9 +921,9 @@ export class TrubixRenderer {
 
         // Right floating Gold O-piece
         ctx.save();
-        ctx.translate(cx + w * 0.27, cy + Math.cos(timeSec * 1.5) * 5);
-        ctx.rotate(0.18);
-        const gs = s * 0.82;
+        ctx.translate(cx + w * 0.28, cy + Math.cos(timeSec * 1.5) * 6);
+        ctx.rotate(0.2);
+        const gs = s * 0.96;
         [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(([bx, by]) => {
             drawCrystalBlock(ctx, (bx - 1) * gs, (by - 1) * gs, gs, 'O', { glow: true, skin, time: timeSec });
         });
