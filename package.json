@@ -1,0 +1,13 @@
+{
+  "name": "trubix",
+  "version": "1.0.0",
+  "description": "TRUBIX - Shape the Flow | Neon Block Puzzle Game by AENROX STUDIOS",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --format=iife --minify --outfile=game/js/trubix.js",
+    "test": "node tests/test_trubix.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}

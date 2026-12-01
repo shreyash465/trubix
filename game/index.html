@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#060916" />
+  <title>TRUBIX — SHAPE THE FLOW | AENROX STUDIOS</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- HOME SCREEN -->
+    <section id="screen-home" class="screen active">
+      <header class="top-header">
+        <div class="player-pill" id="btn-header-profile">
+          <div class="avatar-ring" id="home-avatar">🥷</div>
+          <div class="player-meta">
+            <div class="player-name" id="home-player-name">Shreyash</div>
+            <div class="player-lv-row">
+              <span class="player-lv" id="home-player-lv">Lv. 5</span>
+              <div class="xp-bar"><div class="xp-fill" id="home-xp-fill"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="studio-mark">
+          <svg class="aenrox-svg" viewBox="0 0 36 32" aria-hidden="true">
+            <path d="M18 2 L32 28 L25 28 L18 14 L11 28 L4 28 Z" fill="none" stroke="url(#aGrad)" stroke-width="2.4"/>
+            <path d="M13 21 L23 21 L26 28 L10 28 Z" fill="url(#aGrad)" opacity="0.8"/>
+            <defs>
+              <linearGradient id="aGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#00f0ff"/>
+                <stop offset="100%" stop-color="#e040fb"/>
+              </linearGradient>
+            </defs>
+          </svg>
+          <div class="studio-text">
+            <span class="studio-name">AENROX</span>
+            <span class="studio-sub">S T U D I O S</span>
+          </div>
+        </div>
+
+        <button class="icon-btn neon-btn" id="btn-home-settings" aria-label="Settings">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+      </header>
+
+      <div class="hero-section">
+        <div class="logo-wrap">
+          <h1 class="trubix-logo">TRUB<span>i</span>X</h1>
+          <div class="tagline"><span></span>SHAPE THE FLOW<span></span></div>
+        </div>
+        <canvas id="hero-blocks-canvas"></canvas>
+      </div>
+
+      <div class="mode-cards">
+        <!-- CARD 1: FALL -->
+        <div class="mode-card card-fall" id="card-fall">
+          <div class="card-left">
+            <div class="card-title-row">
+              <span class="mode-icon cyan">▮▮</span>
+              <h2 class="mode-title">FALL</h2>
+            </div>
+            <p class="mode-sub">CLASSIC FALLING BLOCKS</p>
+            <div class="mode-mode-toggle">
+              <button class="submode-pill active" data-mode="fall" data-sub="campaign" id="pill-fall-campaign">Lv. <span id="home-fall-lv">1</span></button>
+              <button class="submode-pill" data-mode="fall" data-sub="endless" id="pill-fall-endless">Endless</button>
+            </div>
+            <button class="play-cta cyan-cta" id="btn-play-fall">▶ PLAY</button>
+          </div>
+          <div class="card-preview">
+            <canvas id="preview-fall-canvas"></canvas>
+          </div>
+        </div>
+
+        <!-- CARD 2: DRAG -->
+        <div class="mode-card card-drag" id="card-drag">
+          <div class="card-left">
+            <div class="card-title-row">
+              <span class="mode-icon magenta">⊞</span>
+              <h2 class="mode-title">DRAG</h2>
+            </div>
+            <p class="mode-sub">DRAG &amp; PLACE PUZZLE</p>
+            <div class="mode-mode-toggle">
+              <button class="submode-pill active" data-mode="drag" data-sub="campaign" id="pill-drag-campaign">Lv. <span id="home-drag-lv">1</span></button>
+              <button class="submode-pill" data-mode="drag" data-sub="endless" id="pill-drag-endless">Endless</button>
+            </div>
+            <button class="play-cta magenta-cta" id="btn-play-drag">▶ PLAY</button>
+          </div>
+          <div class="card-preview">
+            <canvas id="preview-drag-canvas"></canvas>
+          </div>
+        </div>
+
+        <!-- DAILY CHALLENGE -->
+        <div class="daily-bar" id="btn-daily-challenge">
+          <div class="daily-left">
+            <div class="daily-cal-icon">📅</div>
+            <div>
+              <div class="daily-title">DAILY CHALLENGE</div>
+              <div class="daily-status" id="home-daily-status">NEW CHALLENGE AVAILABLE</div>
+            </div>
+          </div>
+          <div class="daily-divider"></div>
+          <div class="daily-right">
+            <div class="gift-icon" id="home-daily-gift">🎁</div>
+            <div class="daily-prog-wrap">
+              <div class="daily-prog-label" id="home-total-level-label">LEVEL 01 / 1000</div>
+              <div class="daily-prog-bar"><div class="daily-prog-fill" id="home-total-level-fill"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- WORLDS SCREEN -->
+    <section id="screen-worlds" class="screen sub-screen">
+      <div class="sub-header">
+        <h2>WORLDS &amp; CAMPAIGN</h2>
+        <div class="mode-switch">
+          <button class="tab-chip active" id="worlds-mode-fall">FALL (1,000)</button>
+          <button class="tab-chip" id="worlds-mode-drag">DRAG (1,000)</button>
+        </div>
+      </div>
+      <div id="worlds-list" class="scroll-area"></div>
+      <div id="world-levels-panel" class="levels-overlay hidden">
+        <div class="levels-header">
+          <button class="icon-btn" id="btn-back-worlds">←</button>
+          <div>
+            <h3 id="world-detail-title">Neon Genesis</h3>
+            <p id="world-detail-sub">Levels 1 – 100</p>
+          </div>
+        </div>
+        <div id="world-levels-grid" class="levels-grid scroll-area"></div>
+      </div>
+    </section>
+
+    <!-- LEADERBOARD SCREEN -->
+    <section id="screen-leaderboard" class="screen sub-screen">
+      <div class="sub-header">
+        <h2>LEADERBOARD</h2>
+        <div class="mode-switch">
+          <button class="tab-chip active" data-lb="fall_endless">FALL BEST</button>
+          <button class="tab-chip" data-lb="drag_endless">DRAG BEST</button>
+          <button class="tab-chip" data-lb="campaign_stars">STARS</button>
+        </div>
+      </div>
+      <div id="leaderboard-list" class="scroll-area"></div>
+    </section>
+
+    <!-- PROFILE SCREEN -->
+    <section id="screen-profile" class="screen sub-screen">
+      <div class="sub-header">
+        <h2>PLAYER PROFILE</h2>
+        <div class="coin-pill">💎 <span id="profile-coins">250</span></div>
+      </div>
+      <div id="profile-content" class="scroll-area"></div>
+    </section>
+
+    <!-- FALL GAMEPLAY SCREEN -->
+    <section id="screen-fall" class="screen game-screen">
+      <div class="game-top">
+        <button class="icon-btn neon-btn" id="btn-fall-pause" aria-label="Pause">⏸</button>
+        <div class="game-brand">
+          <div class="game-brand-studio">AENROX STUDIOS</div>
+          <div class="game-brand-title">TRUB<span>i</span>X</div>
+          <div class="game-brand-sub" id="fall-mode-badge">FALL MODE</div>
+        </div>
+        <div class="spacer-40"></div>
+      </div>
+
+      <div class="hud-stats-bar">
+        <div class="hud-stat">
+          <span class="hud-lbl">LEVEL</span>
+          <span class="hud-val" id="fall-hud-level">1</span>
+        </div>
+        <div class="hud-stat hud-score-col">
+          <span class="hud-lbl">SCORE</span>
+          <span class="hud-val hud-val-lg" id="fall-hud-score">0</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-lbl" id="fall-hud-right-lbl">LINES</span>
+          <span class="hud-val" id="fall-hud-lines">0</span>
+        </div>
+      </div>
+
+      <div id="fall-objective-banner" class="objective-banner hidden">
+        <span id="fall-objective-text">Goal: Clear 6 lines</span>
+        <span id="fall-objective-timer"></span>
+      </div>
+
+      <div class="fall-arena">
+        <div class="fall-board-wrap">
+          <canvas id="fall-board-canvas"></canvas>
+        </div>
+        <div class="fall-side-panels">
+          <div class="side-box">
+            <div class="side-box-title">NEXT</div>
+            <canvas id="fall-next-canvas" width="96" height="190"></canvas>
+          </div>
+          <div class="side-box" id="side-hold-box">
+            <div class="side-box-title">HOLD</div>
+            <canvas id="fall-hold-canvas" width="96" height="84"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="fall-controls" id="fall-controls-row">
+        <button class="ctrl-btn" id="btn-fall-rotate">
+          <span class="ctrl-ico">↻</span>
+          <span class="ctrl-txt">ROTATE</span>
+        </button>
+        <button class="ctrl-btn" id="btn-fall-hold">
+          <span class="ctrl-ico">⇄</span>
+          <span class="ctrl-txt">HOLD</span>
+        </button>
+        <button class="ctrl-btn" id="btn-fall-soft">
+          <span class="ctrl-ico">⌄</span>
+          <span class="ctrl-txt">SOFT DROP</span>
+        </button>
+        <button class="ctrl-btn ctrl-hard" id="btn-fall-hard">
+          <span class="ctrl-ico">⩔</span>
+          <span class="ctrl-txt">HARD DROP</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- DRAG GAMEPLAY SCREEN -->
+    <section id="screen-drag" class="screen game-screen">
+      <div class="game-top">
+        <button class="icon-btn neon-btn" id="btn-drag-pause" aria-label="Pause">⏸</button>
+        <div class="game-brand">
+          <div class="game-brand-studio">AENROX STUDIOS</div>
+          <div class="game-brand-title">TRUB<span>i</span>X</div>
+          <div class="game-brand-sub" id="drag-mode-badge">DRAG MODE</div>
+        </div>
+        <div class="spacer-40"></div>
+      </div>
+
+      <div class="hud-stats-bar">
+        <div class="hud-stat">
+          <span class="hud-lbl">LEVEL</span>
+          <span class="hud-val" id="drag-hud-level">1</span>
+        </div>
+        <div class="hud-stat hud-score-col">
+          <span class="hud-lbl">SCORE</span>
+          <span class="hud-val hud-val-lg" id="drag-hud-score">0</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-lbl" id="drag-hud-right-lbl">CLEARS</span>
+          <span class="hud-val" id="drag-hud-lines">0</span>
+        </div>
+      </div>
+
+      <div id="drag-objective-banner" class="objective-banner hidden">
+        <span id="drag-objective-text">Goal: Score 600 pts</span>
+        <span id="drag-objective-timer"></span>
+      </div>
+
+      <div class="drag-arena">
+        <canvas id="drag-board-canvas"></canvas>
+      </div>
+
+      <div class="drag-tray" id="drag-tray">
+        <div class="tray-slot" data-slot="0"><canvas width="110" height="110"></canvas></div>
+        <div class="tray-slot" data-slot="1"><canvas width="110" height="110"></canvas></div>
+        <div class="tray-slot" data-slot="2"><canvas width="110" height="110"></canvas></div>
+      </div>
+      <canvas id="drag-floating-canvas" class="hidden"></canvas>
+    </section>
+
+    <!-- BOTTOM NAV (Visible on Home, Worlds, Leaderboard, Profile) -->
+    <nav id="bottom-nav" class="bottom-nav">
+      <button class="nav-btn active" data-tab="home">
+        <span class="nav-ico">⌂</span>
+        <span class="nav-lbl">HOME</span>
+      </button>
+      <button class="nav-btn" data-tab="worlds">
+        <span class="nav-ico">❖</span>
+        <span class="nav-lbl">WORLDS</span>
+      </button>
+      <button class="nav-btn" data-tab="leaderboard">
+        <span class="nav-ico">🏆</span>
+        <span class="nav-lbl">LEADERBOARD</span>
+      </button>
+      <button class="nav-btn" data-tab="profile">
+        <span class="nav-ico">👤</span>
+        <span class="nav-lbl">PROFILE</span>
+      </button>
+    </nav>
+
+    <!-- MODAL OVERLAY -->
+    <div id="modal-backdrop" class="modal-backdrop hidden">
+      <div id="modal-card" class="modal-card"></div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+  </div>
+  <script src="js/trubix.js"></script>
+</body>
+</html>
