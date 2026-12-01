@@ -4,6 +4,23 @@ import { HIDDEN_ROWS, SHAPES } from '../fall/fallEngine.js';
 // --- Helper Utilities ---
 const rand = (min, max) => Math.random() * (max - min) + min;
 
+// --- 4K Backdrop & 512px Crystal Block Asset Caches ---
+const bgCache = new Map();
+const spriteMap = new Map();
+
+if (typeof Image !== 'undefined') {
+    for (let i = 1; i <= 10; i++) {
+        const img = new Image();
+        img.src = `assets/bg/world_${i}.webp`;
+        bgCache.set(i, img);
+    }
+    ['I', 'O', 'T', 'S', 'Z', 'J', 'L', 'BOMB', 'RAINBOW', 'ICE', 'LOCKED'].forEach((k) => {
+        const img = new Image();
+        img.src = `assets/blocks/${k}.png`;
+        spriteMap.set(k, img);
+    });
+}
+
 // --- 1. drawCrystalBlock ---
 export function drawCrystalBlock(ctx, x, y, size, colorKey, options = {}) {
     const {
@@ -45,6 +62,27 @@ export function drawCrystalBlock(ctx, x, y, size, colorKey, options = {}) {
     const isLocked = type === 'LOCKED' || colorKey === 'LOCKED';
     const isBomb = type === 'BOMB' || colorKey === 'BOMB';
     const isRainbow = type === 'RAINBOW' || colorKey === 'RAINBOW' || skin === 'prism';
+
+    const spriteKey = isIce ? 'ICE' : isLocked ? 'LOCKED' : isBomb ? 'BOMB' : isRainbow ? 'RAINBOW' : (BLOCK_COLORS[colorKey] ? colorKey : 'I');
+    const sprite = spriteMap.get(spriteKey);
+    if (sprite && sprite.complete && sprite.naturalWidth > 0 && skin !== 'cyber') {
+        const bleed = size * 0.075;
+        if (isBomb || isRainbow) {
+            ctx.globalAlpha = alpha * (0.9 + 0.1 * Math.sin(time * 5));
+        }
+        ctx.drawImage(sprite, -bleed, -bleed, size + bleed * 2, size + bleed * 2);
+        if (isIce && iceHp > 1) {
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(size * 0.22, size * 0.22);
+            ctx.lineTo(size * 0.5, size * 0.5);
+            ctx.lineTo(size * 0.78, size * 0.78);
+            ctx.stroke();
+        }
+        ctx.restore();
+        return;
+    }
 
     const pad = Math.max(0.8, size * 0.04);
     const bs = size - pad * 2;
@@ -380,51 +418,46 @@ export class TrubixRenderer {
     // --- Rendering Methods ---
 
     renderBackdrop(ctx, w, h, world, graphicsQuality) {
-        // Deep radial cosmic navy/black gradient
-        const grad = ctx.createRadialGradient(w/2, h/2, 0, w/2, h/2, Math.max(w, h));
-        grad.addColorStop(0, world.bgTop || '#0a0a2a');
-        grad.addColorStop(1, world.bgBottom || '#000000');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, w, h);
+        const bgImg = bgCache.get(world?.id || 1);
+        const t = performance.now() / 1000;
+        if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
+            // Cover-fit 4K cosmic artwork with subtle slow breathing parallax
+            const breath = graphicsQuality === 'low' ? 1 : 1.018 + 0.014 * Math.sin(t * 0.24);
+            const scale = Math.max(w / bgImg.naturalWidth, h / bgImg.naturalHeight) * breath;
+            const dw = bgImg.naturalWidth * scale;
+            const dh = bgImg.naturalHeight * scale;
+            const dx = (w - dw) * 0.5 + (graphicsQuality === 'low' ? 0 : Math.sin(t * 0.17) * 5);
+            const dy = (h - dh) * 0.5;
+            ctx.drawImage(bgImg, dx, dy, dw, dh);
+        } else {
+            const grad = ctx.createRadialGradient(w/2, h/2, 0, w/2, h/2, Math.max(w, h));
+            grad.addColorStop(0, world.bgTop || '#0a0a2a');
+            grad.addColorStop(1, world.bgBottom || '#000000');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, w, h);
+            this.renderMountains(ctx, w, h, world);
+        }
 
-        // Soft dual nebula clouds
-        ctx.globalCompositeOperation = 'screen';
-        const nebulaA = world.nebulaA || '#1a0b2e';
-        const nebulaB = world.nebulaB || '#0b2e1a';
-        
-        const nebGrad1 = ctx.createRadialGradient(w*0.2, h*0.3, 0, w*0.2, h*0.3, w*0.5);
-        nebGrad1.addColorStop(0, nebulaA + '40');
-        nebGrad1.addColorStop(1, 'transparent');
-        ctx.fillStyle = nebGrad1;
-        ctx.fillRect(0, 0, w, h);
-
-        const nebGrad2 = ctx.createRadialGradient(w*0.8, h*0.7, 0, w*0.8, h*0.7, w*0.5);
-        nebGrad2.addColorStop(0, nebulaB + '40');
-        nebGrad2.addColorStop(1, 'transparent');
-        ctx.fillStyle = nebGrad2;
-        ctx.fillRect(0, 0, w, h);
-
-        // Subtle twinkling stars
-        ctx.globalCompositeOperation = 'source-over';
+        // Animated twinkling starlight & floating energy motes over 4K scene
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
         ctx.fillStyle = '#FFF';
-        this.stars.forEach(s => {
-            ctx.globalAlpha = s.alpha * (graphicsQuality === 'low' ? 0.3 : 0.8);
+        const starStep = graphicsQuality === 'low' ? 3 : graphicsQuality === 'medium' ? 2 : 1;
+        for (let i = 0; i < this.stars.length; i += starStep) {
+            const s = this.stars[i];
+            ctx.globalAlpha = s.alpha * (graphicsQuality === 'low' ? 0.25 : 0.72);
             ctx.beginPath();
             ctx.arc(s.x * w, s.y * h, s.size, 0, Math.PI * 2);
             ctx.fill();
-        });
-
-        // Rising neon dust motes
-        ctx.globalAlpha = 0.3;
+        }
+        ctx.globalAlpha = graphicsQuality === 'low' ? 0.15 : 0.35;
         this.motes.forEach(m => {
-            ctx.fillStyle = '#0FF';
+            ctx.fillStyle = world.accent || '#00e5ff';
             ctx.beginPath();
             ctx.arc(m.x * w, m.y * h, m.size, 0, Math.PI * 2);
             ctx.fill();
         });
-
-        // Low-poly glowing crystalline mountain clusters
-        this.renderMountains(ctx, w, h, world);
+        ctx.restore();
     }
 
     renderMountains(ctx, w, h, world) {
@@ -739,14 +772,19 @@ export class TrubixRenderer {
     }
 
     renderEffects(ctx, boardX, boardY, cellSize, boardW, boardH) {
-        // Beams
+        // Dual-pass Additive Laser Beams
         this.beams.forEach(b => {
             ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
             ctx.globalAlpha = b.life;
-            ctx.fillStyle = b.color;
-            ctx.shadowBlur = 20;
-            ctx.shadowColor = b.color;
+            ctx.fillStyle = b.glow || b.color;
+            ctx.shadowBlur = 28;
+            ctx.shadowColor = b.glow || b.color;
             ctx.fillRect(b.x, b.y, b.w, b.h);
+            ctx.fillStyle = '#ffffff';
+            ctx.globalAlpha = Math.min(1, b.life * 1.15);
+            if (b.type === 'horizontal') ctx.fillRect(b.x, b.y + b.h * 0.3, b.w, b.h * 0.4);
+            else ctx.fillRect(b.x + b.w * 0.3, b.y, b.w * 0.4, b.h);
             ctx.restore();
         });
 

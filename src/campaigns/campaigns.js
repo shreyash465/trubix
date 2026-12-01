@@ -1,7 +1,7 @@
 import { WORLDS, getWorldForLevel } from '../core/config.js';
 
 /**
- * TRUBIX — SHAPE THE FLOW
+ * TRUBIX v1.1.0 — SHAPE THE FLOW
  * src/campaigns/campaigns.js
  */
 
@@ -44,6 +44,15 @@ function getFallLevel(levelNum) {
   const world = getWorldForLevel(levelNum);
   const localLevel = ((levelNum - 1) % 100) + 1;
   
+  // Difficulty Tier Calculation
+  let difficultyTier = 'Novice';
+  if (levelNum > 900) difficultyTier = 'Infinity';
+  else if (levelNum > 750) difficultyTier = 'Grandmaster';
+  else if (levelNum > 550) difficultyTier = 'Master';
+  else if (levelNum > 350) difficultyTier = 'Expert';
+  else if (levelNum > 150) difficultyTier = 'Adept';
+  else if (levelNum > 50) difficultyTier = 'Apprentice';
+
   // Title Generation
   let title = `${world.name} ${localLevel}`;
   if (localLevel === 25) title = `${world.name} Trial`;
@@ -82,8 +91,19 @@ function getFallLevel(levelNum) {
     objective = { type: 'lines', target: Math.floor(4 + (levelNum / 20)) };
   }
 
-  // Gravity Scaling (850ms -> 130ms)
-  const gravityMs = Math.max(130, 850 - Math.floor((levelNum - 1) * (720 / FALL_LEVELS)));
+  // Gravity Scaling (Smooth Low-to-High Progression)
+  // 1000ms -> 650ms -> 380ms -> 190ms -> 120ms
+  let gravityMs;
+  if (levelNum <= 100) {
+    gravityMs = 1000 - (levelNum * 3.5);
+  } else if (levelNum <= 400) {
+    gravityMs = 650 - ((levelNum - 100) * 0.9);
+  } else if (levelNum <= 800) {
+    gravityMs = 380 - ((levelNum - 400) * 0.475);
+  } else {
+    gravityMs = 190 - ((levelNum - 800) * 0.35);
+  }
+  gravityMs = Math.max(120, Math.floor(gravityMs));
 
   // Garbage Rows (World 1 is 0, scales up)
   let garbageRows = 0;
@@ -136,7 +156,8 @@ function getFallLevel(levelNum) {
     gravityMs: gravityMs,
     garbageRows: garbageRows,
     starThresholds: starThresholds,
-    rewardCoins: rewardCoins
+    rewardCoins: rewardCoins,
+    difficultyTier: difficultyTier
   };
 }
 
@@ -189,6 +210,14 @@ function getDragLevel(levelNum) {
   // Reward Coins
   const rewardCoins = 25 + world.id * 5 + (localLevel % 10 === 0 ? 50 : 0);
 
+  let difficultyTier = 'Novice';
+  if (levelNum > 900) difficultyTier = 'Infinity';
+  else if (levelNum > 750) difficultyTier = 'Grandmaster';
+  else if (levelNum > 550) difficultyTier = 'Master';
+  else if (levelNum > 350) difficultyTier = 'Expert';
+  else if (levelNum > 150) difficultyTier = 'Adept';
+  else if (levelNum > 50) difficultyTier = 'Apprentice';
+
   return {
     level: levelNum,
     worldId: world.id,
@@ -199,7 +228,8 @@ function getDragLevel(levelNum) {
     objective: objective,
     mechanics: mechanics,
     initialGrid: initialGrid,
-    rewardCoins: rewardCoins
+    rewardCoins: rewardCoins,
+    difficultyTier: difficultyTier
   };
 }
 
@@ -211,7 +241,8 @@ function generateDragGrid(size, objective, mechanics, seed) {
   
   // Occupancy tracking
   let occupiedCount = 0;
-  const maxOccupied = Math.floor(size * size * 0.35);
+  // Ensure >= 60% empty open space (max 40% occupied)
+  const maxOccupied = Math.floor(size * size * 0.40);
   
   // Colors
   const colors = ['I', 'O', 'T', 'S', 'Z', 'J', 'L'];
@@ -246,18 +277,6 @@ function generateDragGrid(size, objective, mechanics, seed) {
     }
     
     placeBlock(x, y, type, colorKey, extra);
-  }
-
-  // Ensure at least 65% empty cells
-  const totalCells = size * size;
-  const minEmpty = Math.floor(totalCells * 0.65);
-  while (occupiedCount > totalCells - minEmpty) {
-    const x = Math.floor(rng() * size);
-    const y = Math.floor(rng() * size);
-    if (grid[y][x] !== null) {
-      grid[y][x] = null;
-      occupiedCount--;
-    }
   }
 
   // Carve two guaranteed open 3x3 pockets (top-left area and bottom-right area)

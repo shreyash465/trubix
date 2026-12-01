@@ -3,8 +3,7 @@
  * Audio Engine Module
  * By AENROX STUDIOS
  * 
- * Pure ES6 Web Audio API implementation.
- * No external assets. Procedural synthesis only.
+ * Pure ES6 Web Audio API implementation with MP3 support.
  */
 
 export class AudioEngine {
@@ -26,6 +25,11 @@ export class AudioEngine {
     
     // Game state
     this.step = 0;
+
+    // --- MP3 Audio Tracks ---
+    this.menuTrack = null;
+    this.gameplayTrack = null;
+    this.currentMode = null;
   }
 
   /**
@@ -85,6 +89,10 @@ export class AudioEngine {
       const targetVol = this.muted ? 0 : this.sfxVolume;
       this.masterSfx.gain.setTargetAtTime(targetVol, now, 0.1);
     }
+
+    const activeMp3Vol = this.muted ? 0 : this.musicVolume * 0.65;
+    if (this.menuTrack && this.currentMode === 'menu') this.menuTrack.volume = activeMp3Vol;
+    if (this.gameplayTrack && this.currentMode === 'gameplay') this.gameplayTrack.volume = activeMp3Vol;
   }
 
   /**
@@ -493,67 +501,24 @@ export class AudioEngine {
     });
   }
 
-  // --- Music Engine ---
+  // --- Music Engine (MP3 + Fallback) ---
 
-  startMusic(mode = 'ambient') {
-    if (this.isMusicPlaying) return;
+  startMusic(mode = 'menu') {
+    if (this.isMusicPlaying && this.currentMode === mode) return;
     
     const ctx = this.ensureContext();
     if (!ctx) return;
 
     this.isMusicPlaying = true;
-    this.step = 0;
-    
-    // Chord Progression: Am9 -> Fmaj7 -> Cmaj9 -> G6
-    // Root frequencies for bass pad
-    const chords = [
-      [220, 261.63, 329.63, 392], // Am
-      [174.61, 220, 261.63, 329.63], // F
-      [261.63, 329.63, 392, 493.88], // C
-      [196, 246.94, 293.66, 349.23]  // G
-    ];
+    this.currentMode = mode;
 
-    const playStep = () => {
-      if (!this.isMusicPlaying || this.muted) {
-        this.stopMusic();
-        return;
-      }
-
-      const t = ctx.currentTime;
-      const chordIndex = Math.floor(this.step / 4) % 4;
-      const stepInChord = this.step % 4;
-      const chord = chords[chordIndex];
-
-      // 1. Cosmic Neon Pad (Low, wide detuned oscillators)
-      const padFreq = chord[0] / 2; // Bass octave
-      const osc1 = this._createOsc('sine', padFreq, t, 0.25);
-      const osc2 = this._createOsc('sine', padFreq * 1.005, t, 0.25); // Slight detune
-      const padGain = this._createGain(t, t + 0.25, 0.15);
-      
-      osc1.connect(padGain);
-      osc2.connect(padGain);
-      padGain.connect(this.masterMusic);
-      osc1.start(t);
-      osc2.start(t);
-      osc1.stop(t + 0.25);
-      osc2.stop(t + 0.25);
-
-      // 2. Crystalline Pentatonic Arpeggio (High, plucky)
-      // Select note from chord based on step
-      const arpFreq = chord[stepInChord] * 2; // High octave
-      const osc3 = this._createOsc('triangle', arpFreq, t, 0.1);
-      const arpGain = this._createGain(t, t + 0.1, 0.08);
-      
-      osc3.connect(arpGain);
-      arpGain.connect(this.masterMusic);
-      osc3.start(t);
-      osc3.stop(t + 0.1);
-
-      this.step++;
-    };
-
-    // Start loop (~260ms beat)
-    this.musicTimer = setInterval(playStep, 260);
+    // 1. Handle MP3 Tracks (Browser)
+    if (typeof Audio !== 'undefined') {
+      this._handleMp3Playback(mode);
+    } else {
+      // 2. Fallback: Procedural Chord Pad (Node/Headless)
+      this._startProceduralPad(mode);
+    }
   }
 
   stopMusic() {
@@ -562,5 +527,147 @@ export class AudioEngine {
       this.musicTimer = null;
     }
     this.isMusicPlaying = false;
+    this.currentMode = null;
+
+    // Stop MP3 tracks
+    if (typeof Audio !== 'undefined') {
+      if (this.menuTrack) {
+        this.menuTrack.pause();
+        this.menuTrack = null;
+      }
+      if (this.gameplayTrack) {
+        this.gameplayTrack.pause();
+        this.gameplayTrack = null;
+      }
+    }
+  }
+
+  /**
+   * Manages HTMLAudioElement tracks with crossfade logic.
+   */
+  _handleMp3Playback(mode) {
+    const win = typeof window !== 'undefined' ? window : null;
+    if (!win) return;
+
+    // Determine active and inactive tracks
+    const activeUrl = mode === 'menu' ? 'assets/audio/menu_retro.mp3' : 'assets/audio/gameplay_retro.mp3';
+    const inactiveUrl = mode === 'menu' ? 'assets/audio/gameplay_retro.mp3' : 'assets/audio/menu_retro.mp3';
+
+    // Initialize tracks if they don't exist
+    if (!this.menuTrack) {
+      this.menuTrack = new win.Audio('assets/audio/menu_retro.mp3');
+      this.menuTrack.loop = true;
+      this.menuTrack.preload = 'auto';
+      this.menuTrack.volume = 0; // Start silent
+    }
+    if (!this.gameplayTrack) {
+      this.gameplayTrack = new win.Audio('assets/audio/gameplay_retro.mp3');
+      this.gameplayTrack.loop = true;
+      this.gameplayTrack.preload = 'auto';
+      this.gameplayTrack.volume = 0; // Start silent
+    }
+
+    const activeTrack = mode === 'menu' ? this.menuTrack : this.gameplayTrack;
+    const inactiveTrack = mode === 'menu' ? this.gameplayTrack : this.menuTrack;
+
+    // 1. Stop/Reset inactive track
+    if (inactiveTrack) {
+      inactiveTrack.pause();
+      inactiveTrack.currentTime = 0;
+      inactiveTrack.volume = 0;
+    }
+
+    // 2. Calculate target volume
+    const targetVol = this.muted ? 0 : this.musicVolume * 0.65;
+
+    // 3. Attempt Play
+    const playPromise = activeTrack.play();
+    if (playPromise !== undefined) {
+      playPromise.catch(err => {
+        console.warn('Autoplay blocked or file missing, falling back to procedural pad.', err);
+        this._startProceduralPad(mode);
+      });
+    }
+
+    // 4. Smooth Volume Fade In
+    const fadeDuration = 1.0; // seconds
+    const startTime = win.performance.now();
+    const startVol = 0;
+    
+    const fadeInterval = win.setInterval(() => {
+      const elapsed = (win.performance.now() - startTime) / 1000;
+      const progress = Math.min(elapsed / fadeDuration, 1);
+      // Ease out cubic
+      const eased = 1 - Math.pow(1 - progress, 3);
+      activeTrack.volume = startVol + (targetVol - startVol) * eased;
+
+      if (progress >= 1) {
+        win.clearInterval(fadeInterval);
+      }
+    }, 16);
+  }
+
+  /**
+   * Procedural fallback for Node.js or blocked autoplay environments.
+   * Generates a calming ambient chord pad.
+   */
+  _startProceduralPad(mode) {
+    if (!this.ctx) return;
+
+    // Stop existing procedural loop if any
+    if (this.musicTimer) clearInterval(this.musicTimer);
+
+    // Define chords for ambient feel
+    const chords = {
+      menu: [
+        [261.63, 329.63, 392.00, 523.25], // C Major
+        [220.00, 261.63, 329.63, 440.00]  // A Minor
+      ],
+      gameplay: [
+        [220.00, 261.63, 329.63, 440.00], // A Minor
+        [196.00, 246.94, 293.66, 392.00]  // G Major
+      ]
+    };
+
+    const selectedChords = chords[mode] || chords.menu;
+    let chordIndex = 0;
+
+    const playStep = () => {
+      if (!this.isMusicPlaying || this.muted) {
+        this.stopMusic();
+        return;
+      }
+
+      const t = this.ctx.currentTime;
+      const chord = selectedChords[chordIndex % selectedChords.length];
+      chordIndex++;
+
+      // Create Pad
+      const oscs = [];
+      const gain = this.ctx.createGain();
+      
+      // Smooth fade for the chord change
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(0.15, t + 0.5);
+      gain.gain.linearRampToValueAtTime(0.10, t + 2.0);
+      gain.gain.linearRampToValueAtTime(0, t + 2.5);
+
+      gain.connect(this.masterMusic);
+
+      // Add detuned oscillators for "calming" texture
+      chord.forEach((freq, i) => {
+        const osc = this.ctx.createOscillator();
+        osc.type = 'sine';
+        // Slight random detune for organic feel
+        osc.frequency.value = freq * (1 + (Math.random() * 0.002 - 0.001));
+        osc.connect(gain);
+        osc.start(t);
+        osc.stop(t + 2.5);
+        oscs.push(osc);
+      });
+    };
+
+    // Start loop
+    this.musicTimer = setInterval(playStep, 2500);
   }
 }

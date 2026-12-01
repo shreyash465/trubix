@@ -205,7 +205,7 @@ test('All 1,000 FALL and 1,000 DRAG campaign levels load cleanly and pass solvab
     assert.equal(fl.level, lv);
     assert.ok(fl.worldId >= 1 && fl.worldId <= 10);
     assert.ok(fl.objective && fl.objective.type);
-    assert.ok(fl.gravityMs >= 130 && fl.gravityMs <= 850);
+    assert.ok(fl.gravityMs >= 120 && fl.gravityMs <= 1000);
 
     const dl = getDragLevel(lv);
     assert.equal(dl.level, lv);

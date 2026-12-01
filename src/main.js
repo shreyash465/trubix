@@ -86,20 +86,21 @@ function getWorldForContext() {
 
 function formatObjective(cfg, engine) {
   if (!cfg || !cfg.objective) return 'ENDLESS FLOW';
+  const tier = cfg.difficultyTier ? `[${cfg.difficultyTier.toUpperCase()}] ` : '';
   const obj = cfg.objective;
   if (activeMode === 'fall') {
-    if (obj.type === 'lines') return `Goal: Clear ${engine.lines} / ${obj.target} Lines`;
-    if (obj.type === 'score') return `Goal: Score ${engine.score.toLocaleString()} / ${obj.target.toLocaleString()}`;
-    if (obj.type === 'fourLines') return `Goal: 4-Line Clears ${engine.fourLineCount} / ${obj.target}`;
-    if (obj.type === 'combo') return `Goal: Reach ${obj.target}x Combo (Best ${engine.maxCombo + 1}x)`;
-    if (obj.type === 'timeLimit') return `Goal: ${engine.lines} / ${obj.lines} Lines`;
-    if (obj.type === 'moveLimit') return `Goal: ${engine.lines} / ${obj.lines} Lines (${Math.max(0, obj.moveLimit - engine.piecesPlaced)} left)`;
+    if (obj.type === 'lines') return `${tier}Goal: Clear ${engine.lines} / ${obj.target} Lines`;
+    if (obj.type === 'score') return `${tier}Goal: Score ${engine.score.toLocaleString()} / ${obj.target.toLocaleString()}`;
+    if (obj.type === 'fourLines') return `${tier}Goal: 4-Line Clears ${engine.fourLineCount} / ${obj.target}`;
+    if (obj.type === 'combo') return `${tier}Goal: Reach ${obj.target}x Combo (Best ${engine.maxCombo + 1}x)`;
+    if (obj.type === 'timeLimit') return `${tier}Goal: ${engine.lines} / ${obj.lines} Lines`;
+    if (obj.type === 'moveLimit') return `${tier}Goal: ${engine.lines} / ${obj.lines} Lines (${Math.max(0, obj.moveLimit - engine.piecesPlaced)} left)`;
   } else {
-    if (obj.type === 'score') return `Goal: Score ${engine.score.toLocaleString()} / ${obj.target.toLocaleString()}`;
-    if (obj.type === 'lines') return `Goal: Clears ${engine.linesCleared} / ${obj.target}`;
-    if (obj.type === 'clearIce') return `Goal: Clear Ice (${engine.iceRemaining} left)`;
-    if (obj.type === 'clearLocked') return `Goal: Unlock Blocks (${engine.lockedRemaining} left)`;
-    if (obj.type === 'moveLimit') return `Goal: Score ${(obj.target || 800)} (${Math.max(0, (obj.moveLimit || 35) - engine.movesUsed)} moves left)`;
+    if (obj.type === 'score') return `${tier}Goal: Score ${engine.score.toLocaleString()} / ${obj.target.toLocaleString()}`;
+    if (obj.type === 'lines') return `${tier}Goal: Clears ${engine.linesCleared} / ${obj.target}`;
+    if (obj.type === 'clearIce') return `${tier}Goal: Clear Ice (${engine.iceRemaining} left)`;
+    if (obj.type === 'clearLocked') return `${tier}Goal: Unlock Blocks (${engine.lockedRemaining} left)`;
+    if (obj.type === 'moveLimit') return `${tier}Goal: Score ${(obj.target || 800)} (${Math.max(0, (obj.moveLimit || 35) - engine.movesUsed)} moves left)`;
   }
   return 'COMPLETE OBJECTIVE';
 }
@@ -118,6 +119,10 @@ function showScreen(name) {
   document.querySelectorAll('.nav-btn').forEach((b) => {
     b.classList.toggle('active', b.dataset.tab === name);
   });
+
+  if (audio.isMusicPlaying) {
+    audio.startMusic(isTabScreen ? 'menu' : 'gameplay');
+  }
 
   if (name === 'home') {
     activeWorld = WORLDS[0];
@@ -799,24 +804,35 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('pill-drag-campaign').onclick = () => { audio.playClick(); dragSubmode = 'campaign'; updateHomeUI(); };
   document.getElementById('pill-drag-endless').onclick = () => { audio.playClick(); dragSubmode = 'endless'; updateHomeUI(); };
 
+  // Boot soothing menu retro track on first interaction
+  const unlockMenuAudio = () => {
+    audio.ensureContext();
+    if (!audio.isMusicPlaying) {
+      audio.startMusic(currentScreen === 'fall' || currentScreen === 'drag' ? 'gameplay' : 'menu');
+    }
+    window.removeEventListener('pointerdown', unlockMenuAudio);
+    window.removeEventListener('keydown', unlockMenuAudio);
+  };
+  window.addEventListener('pointerdown', unlockMenuAudio, { once: true });
+  window.addEventListener('keydown', unlockMenuAudio, { once: true });
+
   // Home Play CTAs
   document.getElementById('btn-play-fall').onclick = () => {
     audio.ensureContext();
-    audio.startMusic();
     audio.playClick();
     startFallGame({ runType: fallSubmode, levelNum: saveMgr.data.fall.highestUnlocked });
+    audio.startMusic('gameplay');
   };
   document.getElementById('btn-play-drag').onclick = () => {
     audio.ensureContext();
-    audio.startMusic();
     audio.playClick();
     startDragGame({ runType: dragSubmode, levelNum: saveMgr.data.drag.highestUnlocked });
+    audio.startMusic('gameplay');
   };
 
   // Daily Challenge
   document.getElementById('btn-daily-challenge').onclick = () => {
     audio.ensureContext();
-    audio.startMusic();
     const today = getTodayKey();
     const st = saveMgr.getDailyState(today);
     if (st.completed && !st.claimed) {
@@ -833,6 +849,7 @@ document.addEventListener('DOMContentLoaded', () => {
       audio.playClick();
       if (daily.mode === 'fall') startFallGame({ runType: 'daily', customConfig: daily.config });
       else startDragGame({ runType: 'daily', customConfig: daily.config });
+      audio.startMusic('gameplay');
     }
   };
 
@@ -850,63 +867,64 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btn-fall-pause').onclick = () => { audio.playClick(); showPauseModal(); };
   document.getElementById('btn-drag-pause').onclick = () => { audio.playClick(); showPauseModal(); };
 
-  // FALL On-Screen Buttons
-  document.getElementById('btn-fall-rotate').onclick = () => activeEngine && activeMode === 'fall' && activeEngine.rotate(1);
-  document.getElementById('btn-fall-hold').onclick = () => {
-    if (activeEngine && activeMode === 'fall' && activeEngine.hold()) audio.playClick();
+  // FALL On-Screen Arrow & Drop Controls (DAS/ARR repeat — zero horizontal touch drag!)
+  let dasTimer = null;
+  let arrTimer = null;
+  const clearArrowRepeat = () => {
+    clearTimeout(dasTimer);
+    clearInterval(arrTimer);
+    dasTimer = null;
+    arrTimer = null;
   };
-  document.getElementById('btn-fall-hard').onclick = () => activeEngine && activeMode === 'fall' && activeEngine.hardDrop();
+  const bindArrowBtn = (btnId, dx) => {
+    const el = document.getElementById(btnId);
+    if (!el) return;
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      clearArrowRepeat();
+      if (!activeEngine || activeMode !== 'fall' || activeEngine.paused) return;
+      activeEngine.move(dx, 0);
+      const dasMs = saveMgr.data.settings.dasMs || 145;
+      const arrMs = saveMgr.data.settings.arrMs || 55;
+      dasTimer = setTimeout(() => {
+        arrTimer = setInterval(() => {
+          if (activeEngine && activeMode === 'fall' && !activeEngine.paused) activeEngine.move(dx, 0);
+        }, arrMs);
+      }, dasMs);
+    });
+    el.addEventListener('pointerup', clearArrowRepeat);
+    el.addEventListener('pointerleave', clearArrowRepeat);
+    el.addEventListener('pointercancel', clearArrowRepeat);
+  };
+
+  bindArrowBtn('btn-fall-left', -1);
+  bindArrowBtn('btn-fall-right', 1);
+
+  document.getElementById('btn-fall-rotate').onclick = () => activeEngine && activeMode === 'fall' && !activeEngine.paused && activeEngine.rotate(1);
+  document.getElementById('btn-fall-hold').onclick = () => {
+    if (activeEngine && activeMode === 'fall' && !activeEngine.paused && activeEngine.hold()) audio.playClick();
+  };
+  document.getElementById('btn-fall-hard').onclick = () => activeEngine && activeMode === 'fall' && !activeEngine.paused && activeEngine.hardDrop();
 
   let softRepeatTimer = null;
   const softBtn = document.getElementById('btn-fall-soft');
   softBtn.addEventListener('pointerdown', (e) => {
     e.preventDefault();
-    if (activeEngine && activeMode === 'fall') activeEngine.softDrop();
+    if (activeEngine && activeMode === 'fall' && !activeEngine.paused) activeEngine.softDrop();
     clearInterval(softRepeatTimer);
     softRepeatTimer = setInterval(() => {
-      if (activeEngine && activeMode === 'fall') activeEngine.softDrop();
+      if (activeEngine && activeMode === 'fall' && !activeEngine.paused) activeEngine.softDrop();
     }, 65);
   });
-  window.addEventListener('pointerup', () => clearInterval(softRepeatTimer));
-  window.addEventListener('pointercancel', () => clearInterval(softRepeatTimer));
+  window.addEventListener('pointerup', () => { clearInterval(softRepeatTimer); clearArrowRepeat(); });
+  window.addEventListener('pointercancel', () => { clearInterval(softRepeatTimer); clearArrowRepeat(); });
 
-  // FALL Board Touch Swipes + Tap Rotate
+  // FALL Board: clean tap-to-rotate only (simple left/right arrows control horizontal placement)
   const fallCanvas = document.getElementById('fall-board-canvas');
-  let fStartX = 0, fStartY = 0, fDownX = 0, fDownY = 0, fDownT = 0, fMoved = false;
   fallCanvas.addEventListener('pointerdown', (e) => {
-    fStartX = fDownX = e.clientX;
-    fStartY = fDownY = e.clientY;
-    fDownT = performance.now();
-    fMoved = false;
-  });
-  fallCanvas.addEventListener('pointermove', (e) => {
     if (!activeEngine || activeMode !== 'fall' || activeEngine.paused) return;
-    const cellPx = lastFallBoardMetrics?.cellSize || 24;
-    const sens = saveMgr.data.settings.touchSensitivity || 1.0;
-    const stepPx = Math.max(12, cellPx / sens);
-    const dx = e.clientX - fStartX;
-    const dy = e.clientY - fStartY;
-    if (Math.abs(dx) >= stepPx) {
-      const steps = Math.trunc(dx / stepPx);
-      for (let i = 0; i < Math.abs(steps); i++) activeEngine.move(steps > 0 ? 1 : -1, 0);
-      fStartX = e.clientX;
-      fMoved = true;
-    }
-    if (dy >= stepPx * 0.9) {
-      activeEngine.softDrop();
-      fStartY = e.clientY;
-      fMoved = true;
-    }
-  });
-  fallCanvas.addEventListener('pointerup', (e) => {
-    if (!activeEngine || activeMode !== 'fall' || activeEngine.paused) return;
-    const dt = performance.now() - fDownT;
-    const dist = Math.hypot(e.clientX - fDownX, e.clientY - fDownY);
-    if (!fMoved && dt < 230 && dist < 14) {
-      activeEngine.rotate(1);
-    } else if (dt < 210 && e.clientY - fDownY > 85) {
-      activeEngine.hardDrop();
-    }
+    e.preventDefault();
+    activeEngine.rotate(1);
   });
 
   // Keyboard Controls

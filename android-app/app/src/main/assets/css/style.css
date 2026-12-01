@@ -770,8 +770,8 @@ html, body {
 
 .fall-controls {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
   flex-shrink: 0;
 }
 
@@ -783,7 +783,7 @@ html, body {
 }
 
 .ctrl-btn {
-  height: 56px;
+  height: 48px;
   border-radius: 13px;
   border: 1.5px solid rgba(0, 229, 255, 0.5);
   background: rgba(12, 20, 48, 0.85);
@@ -981,3 +981,6 @@ html, body {
   box-shadow: 0 0 18px rgba(0, 229, 255, 0.4);
   pointer-events: none;
 }
+
+.ctrl-arrow { border-color: rgba(0, 229, 255, 0.72); background: linear-gradient(180deg, rgba(0, 229, 255, 0.2), rgba(10, 20, 48, 0.9)); }
+.ctrl-rotate { border-color: rgba(179, 136, 255, 0.75); }
